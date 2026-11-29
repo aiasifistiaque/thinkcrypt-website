@@ -10,9 +10,10 @@ It runs on Claude Haiku 5.5 with Thinkcrypt's own Anthropic key, and it answers 
 | Brain: rules, Claude call, `save_lead` tool, 12-hour pause after a team reply | `lib/chatbot/bot.js` |
 | What it knows, rebuilt every 5 minutes | `lib/chatbot/knowledge.js` |
 | Saving chats in the Mint panel (server key) | `lib/chatbot/store.js` |
-| Website chat endpoint | `app/api/chat/route.js` |
+| Website chat endpoint (streams the reply as plain text while Claude writes it) | `app/api/chat/route.js` |
 | Facebook / Instagram webhook | `app/api/meta/webhook/route.js` |
-| Chat bubble and panel (mounted in `app/layout.js`) | `components/site/ChatWidget.js` |
+| Chat bubble and panel (mounted in `app/layout.js`); `ChatPanel` is shared with the phone page | `components/site/ChatWidget.js` |
+| Full-screen chat on phones (the bubble opens it below 768px wide; noindex) | `app/chat` |
 
 The bot's knowledge comes from:
 
@@ -35,6 +36,9 @@ How the team takes over:
 - **Website chat:** replies can't be pushed back to the visitor. Contact them by the phone or email they left.
 
 ## Environment variables (Vercel project thinkcryptv2)
+
+To add one: vercel.com → project **thinkcryptv2** → Settings → Environment Variables → add the name and value for **Production** → Save, then Deployments → latest → Redeploy.
+Get the Anthropic key at console.anthropic.com → API Keys → Create key.
 
 | Name | What | Needed for |
 | --- | --- | --- |

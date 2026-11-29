@@ -1,6 +1,7 @@
 import { reply, FALLBACK } from '@/lib/chatbot/bot';
 
-// The website chat (components/site/ChatWidget.js) posts { visitorId, message, page } here and gets { reply }.
+// The website chat (components/site/ChatWidget.js) posts { visitorId, message, page } here and gets the reply as a
+// plain-text stream ({ reply } JSON only for the too-many-messages brake).
 // Chats are saved in the Mint panel (Chatbot → Chat conversations, channel "website").
 export const maxDuration = 30;
 
@@ -33,11 +34,27 @@ export async function POST(request) {
 		return Response.json({ reply: 'You’re sending messages quickly — give it a few minutes, or reach us on WhatsApp at +8801828398225.' });
 
 	const page = String(body?.page || '').slice(0, 200);
-	try {
-		const answer = await reply({ channel: 'website', externalId: visitorId, text: message, page: page ? `website ${page}` : 'website' });
-		return Response.json({ reply: answer || 'Thanks — someone from our team will reply here soon.' });
-	} catch (e) {
-		console.error('chat route', e?.message);
-		return Response.json({ reply: FALLBACK });
-	}
+	// The reply is streamed as plain text while Claude writes it; the widget shows the words as they come
+	const encoder = new TextEncoder();
+	const stream = new ReadableStream({
+		async start(controller) {
+			let sent = '';
+			const push = t => {
+				sent += t;
+				controller.enqueue(encoder.encode(t));
+			};
+			let answer = '';
+			try {
+				answer = await reply({ channel: 'website', externalId: visitorId, text: message, page: page ? `website ${page}` : 'website', onText: push });
+			} catch (e) {
+				console.error('chat route', e?.message);
+				answer = FALLBACK;
+			}
+			if (!sent.trim()) push(answer || 'Thanks — someone from our team will reply here soon.');
+			controller.close();
+		},
+	});
+	return new Response(stream, {
+		headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' },
+	});
 }
