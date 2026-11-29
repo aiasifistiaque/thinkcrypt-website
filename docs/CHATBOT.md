@@ -1,7 +1,11 @@
 # Thinkcrypt chatbot
 
 One assistant answers on three channels: the chat bubble on www.thinkcrypt.dev, the Facebook Page (Messenger) and Instagram.
-It runs on Claude Haiku 5.5 with Thinkcrypt's own Anthropic key, and it answers only from Thinkcrypt's own content.
+It answers only from Thinkcrypt's own content.
+
+**Which AI answers:** when the Mint panel's **Chatbot** page is on for the project (Mint turned it on and **Live** is ticked there),
+the site passes every message to it (`lib/chatbot/mint.js`, server key) and the panel's AI, key and knowledge are used.
+Otherwise the site's own bot answers: Claude Haiku 5.5 on `ANTHROPIC_API_KEY` (Vercel). With neither, everyone gets the fallback message.
 
 ## Where things live
 

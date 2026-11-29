@@ -62,6 +62,10 @@ const Dots = () => (
 );
 
 const fallbackText = 'Something went wrong — try again, or reach us on WhatsApp.';
+const INK = '#111';
+const LINE = `2px solid ${INK}`;
+// Shown under the greeting until the visitor writes; a tap sends it
+const STARTERS = ['What do you build?', 'Tell me about Mint', 'Commerce OS pricing', 'Talk to a person'];
 
 // The chat itself. page: full screen (the /chat page on phones); otherwise the small floating panel.
 export const ChatPanel = ({ page = false, onClose }) => {
@@ -108,6 +112,16 @@ export const ChatPanel = ({ page = false, onClose }) => {
 		if (el && stick.current) el.scrollTop = el.scrollHeight;
 	}, [state.messages, waiting]);
 
+	// The message box grows with what's typed (up to ~5 lines); Enter sends, Shift+Enter makes a new line
+	const onType = e => {
+		setDraft(e.target.value);
+		e.target.style.height = 'auto';
+		e.target.style.height = `${Math.min(e.target.scrollHeight, 132)}px`;
+	};
+	const onKeyDown = e => {
+		if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e);
+	};
+
 	const onScroll = () => {
 		const el = list.current;
 		if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
@@ -130,11 +144,12 @@ export const ChatPanel = ({ page = false, onClose }) => {
 		else setBusy(false);
 	}, []);
 
-	const send = async e => {
-		e?.preventDefault();
-		const text = draft.trim();
+	const send = async (e, preset) => {
+		e?.preventDefault?.();
+		const text = (preset ?? draft).trim();
 		if (!text || busy) return;
-		setDraft('');
+		if (!preset) setDraft('');
+		if (input.current) input.current.style.height = '';
 		setBusy(true);
 		setWaiting(true);
 		stick.current = true;
@@ -198,8 +213,9 @@ export const ChatPanel = ({ page = false, onClose }) => {
 							bottom: { base: '12px', md: '2rem' },
 							w: { base: 'auto', md: '370px' },
 							h: { base: 'min(560px, calc(100dvh - 24px))', md: 'min(560px, calc(100vh - 4rem))' },
-							border: '1px solid #111',
-							boxShadow: '0 12px 40px rgba(0,0,0,.18)',
+							border: LINE,
+							// a light rim + offset so the black 2px edge still reads on the site's dark pages
+							boxShadow: '0 0 0 1px rgba(255,255,255,.35), 8px 8px 0 rgba(255,255,255,.12), 0 24px 60px rgba(0,0,0,.45)',
 						})}
 				bg='#fefefe'
 				color='#111'
@@ -237,11 +253,23 @@ export const ChatPanel = ({ page = false, onClose }) => {
 								textTransform='uppercase'>
 								Thinkcrypt assistant
 							</Text>
-							<Text
-								color='#bdbdbd'
-								fontSize='11px'>
-								Answers right away · our team follows up
-							</Text>
+							<Flex
+								align='center'
+								gap='6px'
+								mt='2px'>
+								<MotionBox
+									boxSize='7px'
+									borderRadius='full'
+									bg='#3ddc84'
+									animate={{ opacity: [1, 0.35, 1] }}
+									transition={{ duration: 2, repeat: Infinity }}
+								/>
+								<Text
+									color='#bdbdbd'
+									fontSize='11px'>
+									Online · replies in seconds
+								</Text>
+							</Flex>
 						</Box>
 						{!page && (
 						<Center
@@ -265,9 +293,10 @@ export const ChatPanel = ({ page = false, onClose }) => {
 						onScroll={onScroll}
 						data-lenis-prevent=''
 						direction='column'
-						gap={2}
+						gap={2.5}
 						flex={1}
 						minH={0}
+						bg='#fafafa'
 						overflowY='auto'
 						overscrollBehavior='contain'
 						px={3}
@@ -282,15 +311,44 @@ export const ChatPanel = ({ page = false, onClose }) => {
 								maxW='85%'
 								px={3}
 								py={2}
-								bg={m.role === 'user' ? '#111' : '#f0f0f0'}
-								color={m.role === 'user' ? '#fefefe' : '#111'}
-								fontSize='14px'
+								border={LINE}
+								bg={m.role === 'user' ? INK : '#fefefe'}
+								color={m.role === 'user' ? '#fefefe' : INK}
+								fontSize={page ? '15px' : '14px'}
 								lineHeight='1.45'
 								whiteSpace='pre-wrap'
 								wordBreak='break-word'>
 								<Linked text={m.text} />
 							</MotionBox>
 						))}
+						{!state.messages.length && (
+							<Flex
+								wrap='wrap'
+								gap={2}
+								mt={1}>
+								{STARTERS.map((q, i) => (
+									<MotionBox
+										key={q}
+										as='button'
+										type='button'
+										onClick={() => send(null, q)}
+										initial={{ opacity: 0, y: 6 }}
+										animate={{ opacity: 1, y: 0 }}
+										transition={{ duration: 0.25, delay: 0.1 + i * 0.05, ease: EASE }}
+										px={3}
+										py='6px'
+										border={LINE}
+										bg='#fefefe'
+										color={INK}
+										fontSize='13px'
+										cursor='pointer'
+										_hover={{ bg: INK, color: '#fefefe' }}
+										sx={{ transition: 'background .15s, color .15s' }}>
+										{q}
+									</MotionBox>
+								))}
+							</Flex>
+						)}
 						<AnimatePresence>
 							{waiting && (
 								<MotionBox
@@ -302,7 +360,8 @@ export const ChatPanel = ({ page = false, onClose }) => {
 									alignSelf='flex-start'
 									px={3}
 									py={2}
-									bg='#f0f0f0'
+									border={LINE}
+									bg='#fefefe'
 									aria-label='The assistant is typing'>
 									<Dots />
 								</MotionBox>
@@ -313,14 +372,21 @@ export const ChatPanel = ({ page = false, onClose }) => {
 					<Flex
 						as='form'
 						onSubmit={send}
-						borderTop='1px solid #111'
+						borderTop={LINE}
+						bg='#fefefe'
 						pb={page ? 'env(safe-area-inset-bottom)' : 0}
-						align='center'>
+						align='flex-end'>
 						<Box
-							as='input'
+							as='textarea'
+							rows={1}
 							ref={input}
 							value={draft}
-							onChange={e => setDraft(e.target.value)}
+							onChange={onType}
+							onKeyDown={onKeyDown}
+							resize='none'
+							display='block'
+							lineHeight='1.4'
+							maxH='132px'
 							maxLength={1000}
 						enterKeyHint='send'
 							placeholder='Write a message…'
@@ -338,14 +404,16 @@ export const ChatPanel = ({ page = false, onClose }) => {
 							as='button'
 							type='submit'
 							aria-label='Send'
-							boxSize='2.75rem'
-							bg='transparent'
+							boxSize='2.5rem'
+							m='4px'
+							flexShrink={0}
+							bg={busy || !draft.trim() ? 'transparent' : INK}
 							cursor={busy || !draft.trim() ? 'default' : 'pointer'}
 							opacity={busy || !draft.trim() ? 0.35 : 1}
-							transition='opacity .2s'>
+							transition='opacity .2s, background .2s'>
 							<PiPaperPlaneRightThin
 								size='1.3rem'
-								color='#111'
+								color={busy || !draft.trim() ? INK : '#fefefe'}
 							/>
 						</Center>
 					</Flex>
