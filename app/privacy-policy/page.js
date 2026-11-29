@@ -1,32 +1,13 @@
-'use client';
+import { notFound } from 'next/navigation';
+import WebsiteDevelopmentPage from '../../components/website-development/WebsiteDevelopmentPage';
+import { pageSections } from '@/lib/pageContents';
 
-import React from 'react';
-import Page from '../../components/util/Page/Page';
-import { Flex, Heading } from '@chakra-ui/react';
-import styled from '@emotion/styled';
-import { breakpoints } from '../../components/lib/constants';
+// Privacy policy: every word is the Mint panel's (Contents → page "/privacy-policy"),
+// SEO is Website → SEO.
+export const revalidate = 60;
 
-const Container = styled(Flex)`
-	flex-direction: column;
-	margin: 24px;
-	letter-spacing: 0.5px;
-	@media screen and (max-width: ${breakpoints?.laptop}) {
-		margin: 16px;
-	}
-`;
-
-export default function PrivacyPolicy() {
-	return (
-		<Page title='Privacy Policy'>
-			<Container>
-				<Heading
-					as='h1'
-					size='xl'
-					mb={6}>
-					Privacy Policy
-				</Heading>
-				{/* Rest of privacy policy content */}
-			</Container>
-		</Page>
-	);
+export default async function PrivacyPolicy() {
+	const sections = await pageSections('/privacy-policy');
+	if (!sections.length) notFound();
+	return <WebsiteDevelopmentPage sections={sections} />;
 }
