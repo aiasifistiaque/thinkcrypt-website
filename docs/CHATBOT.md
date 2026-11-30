@@ -25,6 +25,11 @@ The bot's knowledge comes from:
 - the Products list and Site setup contacts.
 - the Easy Instant Commerce prices (`lib/easyCommerce.js`).
 - Commerce OS live data from its own project: features, plans, build options and demo stores (`COMMERCE_OS_API*` in `.env`).
+- every page of the Thinkcrypt website (www.thinkcrypt.dev), the Mint website (www.mintapp.site) and the Commerce OS
+  website (commerce.tcrypt.site), word for word, read from their sitemaps (`lib/chatbot/sites.js`). Each page is
+  fetched at most every 6 hours and capped at 6,000 characters; menus and footers are kept once. About 125 pages and
+  340k characters, sent with prompt caching. To add a site, add it to `SITES`. Mint SEO's own home renders in the
+  browser only, so its story comes from thinkcrypt.dev/products/mint-analytics-seo. The facts above win when a page differs.
 
 ## In the Mint panel (Thinkcrypt Website project, sidebar: Chatbot)
 
